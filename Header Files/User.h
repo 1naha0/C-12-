@@ -31,14 +31,35 @@ public:
 };
 
 class Student : public User {
+private:
+    std::string gender_;   // 性别
+    std::string grade_;    // 年级
+    std::string classId_;  // 班级
+    std::string phone_;    // 联系方式
+
 public:
-    Student(std::string username, std::string password, std::string name, bool enabled = true)
-        : User(username, password, name, Role::Student, enabled) {}
+    // 构造函数接收 8 个参数
+    Student(std::string username, std::string password, std::string name, bool enabled,
+            std::string gender, std::string grade, std::string classId, std::string phone)
+        : User(username, password, name, Role::Student, enabled),
+          gender_(gender), grade_(grade), classId_(classId), phone_(phone) {}
+
+    std::string getGender() const { return gender_; }
+    std::string getGrade() const { return grade_; }
+    std::string getClassId() const { return classId_; }
+    std::string getPhone() const { return phone_; }
+
     void showMenu() const override {
-        std::cout << "\n===== 学生菜单 =====\n1. 查看个人信息\n2. 查询成绩与排名\n3. 导出个人成绩报表\n0. 退出登录\n====================\n";
+        std::cout << "\n===== 学生菜单 =====\n";
+        std::cout << "1. 账号管理 (修改密码/登录记录)\n";
+        std::cout << "2. 个人信息查看\n";
+        std::cout << "3. 成绩信息查询\n";
+        std::cout << "4. 学业数据统计 (绩点/排名)\n";
+        std::cout << "5. 数据导出 (全部/单科)\n";
+        std::cout << "0. 退出登录\n";
+        std::cout << "====================\n";
     }
 };
-
 class Teacher : public User {
 public:
     Teacher(std::string username, std::string password, std::string name, bool enabled = true)

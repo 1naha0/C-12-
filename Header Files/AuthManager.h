@@ -6,5 +6,6 @@
 
 class AuthManager {
 public:
-    static User* login(const std::vector<std::unique_ptr<User>>& users, const std::string& inputUsername, const std::string& inputPassword);
+    static User* login(const std::vector<std::unique_ptr<User>>& users, 
+        const std::string& inputUsername, const std::string& inputPassword);
 };
