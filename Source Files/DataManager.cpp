@@ -30,7 +30,10 @@ std::vector<std::unique_ptr<User>> DataManager::loadUsers(const std::string& fil
             users.push_back(std::make_unique<Student>(username, password, name, enabled, gender, grade, classId, phone));
         }
         else if (roleStr == "teacher") {
-            users.push_back(std::make_unique<Teacher>(username, password, name, enabled));
+            // 教师：第 6 段是可选的“所辖班级”
+            std::string classId;
+            if (!std::getline(ss, classId, ',')) classId.clear();
+            users.push_back(std::make_unique<Teacher>(username, password, name, enabled, classId));
         }
         else if (roleStr == "admin") {
             users.push_back(std::make_unique<Admin>(username, password, name, enabled));
@@ -61,6 +64,10 @@ void DataManager::saveUsers(const std::string& filename, const std::vector<std::
                      << "," << stu->getClassId() 
                      << "," << stu->getPhone();
             }
+        }
+        // 教师追加“所辖班级”
+        else if (u->getRole() == Role::Teacher) {
+            file << "," << u->getClassId();
         }
         
         // 写完一整行，换行

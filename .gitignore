@@ -1,0 +1,12 @@
+# 编译产物
+a.exe
+*.exe
+*.o
+*.obj
+
+# 程序运行时生成
+exports/
+logs.txt
+
+# 备份文件
+*.bak

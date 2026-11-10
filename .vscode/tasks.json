@@ -1,0 +1,42 @@
+{
+    "version": "2.0.0",
+    "options": {
+        "cwd": "${workspaceFolder}"
+    },
+    "tasks": [
+        {
+            "label": "build",
+            "type": "shell",
+            "command": "g++",
+            "args": [
+                "-g",
+                "-std=c++17",
+                "-I",
+                "Header Files",
+                "Source Files/main.cpp",
+                "Source Files/DataManager.cpp",
+                "Source Files/AuthManager.cpp",
+                "Source Files/ScoreService.cpp",
+                "Source Files/Logger.cpp",
+                "Source Files/Report.cpp",
+                "Source Files/Menu.cpp",
+                "-o",
+                "a.exe"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "run",
+            "type": "shell",
+            "command": ".\\a.exe",
+            "dependsOn": "build",
+            "problemMatcher": []
+        }
+    ]
+}

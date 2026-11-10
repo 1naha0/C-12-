@@ -3,6 +3,7 @@
 #include <string>
 #include "Role.h"
 
+// 用户基类：三类角色的公共信息 + 纯虚菜单接口
 class User {
 protected:
     std::string username_;
@@ -14,11 +15,14 @@ protected:
 public:
     User(std::string username, std::string password, std::string name,
         Role role, bool enabled = true)
-        : username_(username), password_(password), name_(name),
-        role_(role), enabled_(enabled) {}
+        : username_(std::move(username)), password_(std::move(password)),
+          name_(std::move(name)), role_(role), enabled_(enabled) {}
 
     virtual ~User() = default;
+
     virtual void showMenu() const = 0;
+    // 所属班级：学生返回自己班级，教师返回所辖班级，管理员返回空
+    virtual std::string getClassId() const { return ""; }
 
     std::string getUsername() const { return username_; }
     std::string getPassword() const { return password_; }
@@ -28,6 +32,7 @@ public:
 
     void setPassword(const std::string& pwd) { password_ = pwd; }
     void setEnabled(bool e) { enabled_ = e; }
+    void setName(const std::string& n) { name_ = n; }
 };
 
 class Student : public User {
@@ -38,16 +43,21 @@ private:
     std::string phone_;    // 联系方式
 
 public:
-    // 构造函数接收 8 个参数
     Student(std::string username, std::string password, std::string name, bool enabled,
             std::string gender, std::string grade, std::string classId, std::string phone)
-        : User(username, password, name, Role::Student, enabled),
-          gender_(gender), grade_(grade), classId_(classId), phone_(phone) {}
+        : User(std::move(username), std::move(password), std::move(name), Role::Student, enabled),
+          gender_(std::move(gender)), grade_(std::move(grade)),
+          classId_(std::move(classId)), phone_(std::move(phone)) {}
 
     std::string getGender() const { return gender_; }
     std::string getGrade() const { return grade_; }
-    std::string getClassId() const { return classId_; }
+    std::string getClassId() const override { return classId_; }
     std::string getPhone() const { return phone_; }
+
+    void setGender(const std::string& v) { gender_ = v; }
+    void setGrade(const std::string& v) { grade_ = v; }
+    void setClassId(const std::string& v) { classId_ = v; }
+    void setPhone(const std::string& v) { phone_ = v; }
 
     void showMenu() const override {
         std::cout << "\n===== 学生菜单 =====\n";
@@ -60,20 +70,45 @@ public:
         std::cout << "====================\n";
     }
 };
+
 class Teacher : public User {
+private:
+    std::string classId_;  // 所辖班级（班主任班级）
+
 public:
-    Teacher(std::string username, std::string password, std::string name, bool enabled = true)
-        : User(username, password, name, Role::Teacher, enabled) {}
+    Teacher(std::string username, std::string password, std::string name, bool enabled = true,
+            std::string classId = "")
+        : User(std::move(username), std::move(password), std::move(name), Role::Teacher, enabled),
+          classId_(std::move(classId)) {}
+
+    std::string getClassId() const override { return classId_; }
+    void setClassId(const std::string& v) { classId_ = v; }
+
     void showMenu() const override {
-        std::cout << "\n===== 教师菜单 =====\n1. 管理学生信息\n2. 录入/修改成绩\n3. 查看班级统计\n0. 退出\n====================\n";
+        std::cout << "\n===== 教师菜单（" << (classId_.empty() ? "未分配班级" : classId_) << "）=====\n";
+        std::cout << "1. 账号管理 (修改密码/登录记录)\n";
+        std::cout << "2. 学生信息管理 (查询/检索/编辑)\n";
+        std::cout << "3. 成绩管理 (录入/修改/批量导入)\n";
+        std::cout << "4. 学业排名管理\n";
+        std::cout << "5. 班级数据统计 (含图表)\n";
+        std::cout << "6. 数据导出备份\n";
+        std::cout << "0. 退出登录\n";
+        std::cout << "==============================\n";
     }
 };
 
 class Admin : public User {
 public:
     Admin(std::string username, std::string password, std::string name, bool enabled = true)
-        : User(username, password, name, Role::Admin, enabled) {}
+        : User(std::move(username), std::move(password), std::move(name), Role::Admin, enabled) {}
+
     void showMenu() const override {
-        std::cout << "\n===== 管理员菜单 =====\n1. 全局账号管理\n2. 系统权限管控\n3. 全量数据管理\n0. 退出\n=========================\n";
+        std::cout << "\n===== 管理员菜单 =====\n";
+        std::cout << "1. 全局账号管理\n";
+        std::cout << "2. 全量数据管理\n";
+        std::cout << "3. 操作日志\n";
+        std::cout << "4. 系统总览\n";
+        std::cout << "0. 退出登录\n";
+        std::cout << "=========================\n";
     }
 };
