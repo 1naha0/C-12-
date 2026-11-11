@@ -3,6 +3,30 @@ a.exe
 *.exe
 *.o
 *.obj
+*.pdb
+*.ilk
+*.tlog
+Debug/
+Release/
+x64/
+Win32/
+
+# Visual Studio 缓存（.vs 目录、IntelliSense、数据库、用户设置）
+.vs/
+*.ipch
+*.iobj
+*.ipdb
+*.sqlite
+*.VC.db
+*.VC.VC.opendb
+*.suo
+*.user
+*.sdf
+*.opensdf
+*.aps
+*.ncb
+*.sln.docstates
+.vscode/tasks.vs.json
 
 # 程序运行时生成
 exports/

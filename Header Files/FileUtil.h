@@ -13,10 +13,14 @@ namespace FileUtil {
 
 inline std::filesystem::path pathOf(const std::string& utf8) {
 #ifdef _WIN32
-    int n = MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), -1, nullptr, 0);
-    if (n <= 0) return std::filesystem::path(utf8);
-    std::wstring w(static_cast<size_t>(n - 1), L'\0');
-    MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), -1, w.data(), n);
+    if (utf8.empty()) return std::filesystem::path();
+
+    const int srcLen = static_cast<int>(utf8.size());
+    int n = MultiByteToWideChar(CP_UTF8, 0, utf8.data(), srcLen, nullptr, 0);
+    if (n <= 0) return std::filesystem::path();
+
+    std::wstring w(static_cast<size_t>(n), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, utf8.data(), srcLen, w.data(), n);
     return std::filesystem::path(w);
 #else
     return std::filesystem::u8path(utf8);
