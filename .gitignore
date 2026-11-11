@@ -32,5 +32,21 @@ Win32/
 exports/
 logs.txt
 
+# 打包 / 部署目录
+dist/
+
+# Qt 构建产物
+qt/build/
+*.pro.user
+*.qmake.stash
+Makefile
+Makefile.Debug
+Makefile.Release
+moc_*.cpp
+qrc_*.cpp
+ui_*.h
+release/
+debug/
+
 # 备份文件
 *.bak
