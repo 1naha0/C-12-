@@ -1,6 +1,9 @@
+// Role.h —— 角色枚举与中英文转换（显示用中文，存储用英文）
+
 #pragma once
 #include <string>
 
+// 角色枚举：用 enum class（强类型枚举），避免和 int 隐式互转
 enum class Role { Student, Teacher, Admin };
 
 // 给屏幕显示用的（中文）

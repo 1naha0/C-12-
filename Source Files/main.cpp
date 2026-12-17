@@ -27,6 +27,7 @@ static void printWelcome() {
 int main() {
 #ifdef _WIN32
     SetConsoleOutputCP(CP_UTF8);   // 控制台按 UTF-8 输出，避免中文乱码
+    SetConsoleCP(CP_UTF8);        // 控制台输入也按 UTF-8，避免手输中文变 GBK
 #endif
 
     Logger::init("logs.txt");
@@ -37,10 +38,11 @@ int main() {
     app.scores = DataManager::loadScores(app.scoreFile);
 
     if (app.users.empty()) {
-        std::cout << "错误：没有读到 users.txt，请把工作目录切换到项目根目录后重新运行。\n";
-        std::cout << "例如：cd C:\\Users\\yansh\\Documents\\GitHub\\C-12-  然后  .\\a.exe\n";
+        std::cout << "错误：没有读到 users.txt,请把工作目录切换到项目根目录后重新运行。\n";
+        std::cout << "例如:cd C:\\Users\\yansh\\Documents\\GitHub\\C-12-  然后  .\\a.exe\n";
         return 1;
     }
+    
     std::cout << "系统启动成功，共加载 " << app.users.size() << " 个账号，"
               << app.scores.size() << " 条成绩。\n";
 
@@ -48,7 +50,7 @@ int main() {
         printWelcome();
 
         std::string inputUser, inputPwd;
-        if (!Input::readLine("账号（0 退出）: ", inputUser)) break;
+        if (!Input::readLine("账号(0 退出）: ", inputUser)) break;
         if (inputUser.empty()) continue;
         if (inputUser == "0") break;
 
@@ -61,8 +63,8 @@ int main() {
             continue;
         }
 
-        std::cout << "\n登录成功！欢迎 " << me->getName() << "（" << roleToString(me->getRole())
-                  << "）\n";
+        std::cout << "\n登录成功!欢迎 " << me->getName() << "(" << roleToString(me->getRole())
+                  << ")\n";
         Logger::write(me->getUsername(), me->getName(), me->getRole(), "登录", "成功");
 
         switch (me->getRole()) {

@@ -1,3 +1,5 @@
+// User.h —— 用户类族：基类 User + 学生/教师/管理员三个派生类
+
 #pragma once
 #include <iostream>
 #include <string>
@@ -20,6 +22,7 @@ public:
 
     virtual ~User() = default;
 
+    // 纯虚函数：User 不能直接实例化，必须由 Student/Teacher/Admin 实现
     virtual void showMenu() const = 0;
     // 所属班级：学生返回自己班级，教师返回所辖班级，管理员返回空
     virtual std::string getClassId() const { return ""; }
@@ -35,6 +38,7 @@ public:
     void setName(const std::string& n) { name_ = n; }
 };
 
+// 学生：只读权限；比基类多 4 个字段，getClassId 覆盖成自己所在班级
 class Student : public User {
 private:
     std::string gender_;   // 性别
@@ -71,6 +75,7 @@ public:
     }
 };
 
+// 教师（班主任）：classId_ 是“所辖班级”，决定了这个老师能看到哪个班的学生和成绩
 class Teacher : public User {
 private:
     std::string classId_;  // 所辖班级（班主任班级）
@@ -97,6 +102,7 @@ public:
     }
 };
 
+// 超级管理员：没有额外数据，权限最大；getClassId 用基类的默认空串（表示不限班级）
 class Admin : public User {
 public:
     Admin(std::string username, std::string password, std::string name, bool enabled = true)

@@ -1,3 +1,5 @@
+// Logger.h —— 操作日志：LogEntry 结构 + Logger 类声明
+
 #pragma once
 #include <string>
 #include <vector>

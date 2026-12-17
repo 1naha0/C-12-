@@ -1,3 +1,5 @@
+// Menu.h —— 全局状态 App + 三个角色的菜单入口声明
+
 #pragma once
 #include <memory>
 #include <string>
@@ -12,6 +14,7 @@ struct App {
     std::string userFile = "users.txt";
     std::string scoreFile = "scores.txt";
 
+    // 落盘接口（实现在 Menu.cpp）：改完内存立刻写回 txt
     bool saveUsers();
     bool saveScores();
 
@@ -19,6 +22,7 @@ struct App {
     Student* findStudent(const std::string& username);
 };
 
+// 三个角色的菜单入口：main 里按 Role 分发到这里
 void runStudentMenu(App& app, User* me);
 void runTeacherMenu(App& app, User* me);
 void runAdminMenu(App& app, User* me);

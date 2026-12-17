@@ -1,9 +1,15 @@
+// TextTable.h —— 控制台表格按“显示宽度”对齐（中文占 2 列）
+
 #pragma once
 // 控制台表格对齐：中文占 2 列、英文占 1 列，std::setw 按字节算会错位
 #include <string>
 
+// ============ 控制台表格对齐 ============
+// std::setw 按“字节”补齐，一个汉字占 3 字节但显示 2 列，
+// 所以中英混排会用 setw 表格歪掉；这里按“显示宽度”自己补空格
 namespace TT {
 
+// 数 UTF-8 字符个数（跳过续字节 10xxxxxx）
 inline size_t u8len(const std::string& s) {
     size_t n = 0;
     for (unsigned char c : s)
@@ -11,6 +17,8 @@ inline size_t u8len(const std::string& s) {
     return n;
 }
 
+// 算显示宽度：先按 UTF-8 解出 Unicode 码点，再判断是否“宽字符”(占 2 列)。
+// 区间覆盖了中日韩文字、全角标点等常见情况
 inline size_t dispWidth(const std::string& s) {
     size_t w = 0;
     for (size_t i = 0; i < s.size();) {
@@ -43,12 +51,14 @@ inline size_t dispWidth(const std::string& s) {
     return w;
 }
 
+// 左对齐：不足 width 补空格，末尾多留 1 列作为间隔
 inline std::string pad(const std::string& s, size_t width) {   // 左对齐（末尾留 1 列间隔）
     size_t w = dispWidth(s);
     if (w >= width) return s + " ";
     return s + std::string(width - w, ' ') + " ";
 }
 
+// 右对齐：数字列用它，看起来更整齐
 inline std::string padL(const std::string& s, size_t width) {  // 右对齐（末尾留 1 列间隔）
     size_t w = dispWidth(s);
     if (w >= width) return " " + s;

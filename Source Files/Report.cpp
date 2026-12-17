@@ -1,3 +1,5 @@
+// Report.cpp —— 统计、图表（字符画）、导出实现
+
 #include "Report.h"
 #include "FileUtil.h"
 #include "Logger.h"
@@ -13,12 +15,14 @@
 
 namespace Report {
 
+// 数字格式化：保留 1 位小数，统计表里到处都用
 std::string fmt1(double v) {
     std::ostringstream oss;
     oss << std::fixed << std::setprecision(1) << v;
     return oss.str();
 }
 
+// 把某个班（或全部，classId 为空时）的学生学号捞出来并按学号排序
 std::vector<std::string> studentIdsOfClass(const std::vector<std::unique_ptr<User>>& users,
                                            const std::string& classId) {
     std::vector<std::string> ids;
@@ -31,6 +35,7 @@ std::vector<std::string> studentIdsOfClass(const std::vector<std::unique_ptr<Use
     return ids;
 }
 
+// 求这批学生出现过的所有科目（去重后排序），成绩表/统计表的列就是它
 std::vector<std::string> subjectList(const std::vector<Score>& scores,
                                      const std::vector<std::string>& ids) {
     std::vector<std::string> subs;
@@ -42,6 +47,7 @@ std::vector<std::string> subjectList(const std::vector<Score>& scores,
     return subs;
 }
 
+// 逐科统计：人数、总分、最高/最低、及格/不及格数、及格率
 std::vector<ClassStat> classStats(const std::vector<Score>& scores,
                                   const std::vector<std::string>& ids) {
     std::vector<ClassStat> result;
@@ -67,6 +73,7 @@ std::vector<ClassStat> classStats(const std::vector<Score>& scores,
     return result;
 }
 
+// 把上面的统计结果打印成表格（用 TT::pad 对齐）
 void printClassStats(const std::vector<ClassStat>& stats) {
     if (stats.empty()) { std::cout << "暂无统计数据。\n"; return; }
     std::cout << TT::pad("科目", 10) << TT::pad("人数", 8) << TT::pad("平均分", 10)
@@ -81,18 +88,21 @@ void printClassStats(const std::vector<ClassStat>& stats) {
     }
 }
 
+// 某个学生的总分
 double totalOf(const std::vector<Score>& scores, const std::string& id) {
     double t = 0;
     for (const auto& s : scores) if (s.studentId == id) t += s.value;
     return t;
 }
 
+// 某个学生的平均分
 double averageOf(const std::vector<Score>& scores, const std::string& id) {
     double t = 0; int n = 0;
     for (const auto& s : scores) if (s.studentId == id) { t += s.value; n++; }
     return n ? t / n : 0;
 }
 
+// 平均绩点：按分数段换算成 5.0/4.0/3.0... 再求平均
 double gpaOf(const std::vector<Score>& scores, const std::string& id) {
     double sum = 0; int n = 0;
     for (const auto& s : scores) {
@@ -131,6 +141,7 @@ std::vector<std::pair<std::string, double>> rankBySubject(const std::vector<Scor
 }
 
 // ---------------- 图表 ----------------
+// 控制台柱状图：用字符画出来（每格代表的比例由最大值算出）
 void barChart(const std::string& title, const std::vector<std::string>& labels,
               const std::vector<double>& values) {
     std::cout << "\n【" << title << "】\n";
@@ -147,6 +158,7 @@ void barChart(const std::string& title, const std::vector<std::string>& labels,
     }
 }
 
+// 控制台饼图：按比例分配一圈字符宽度
 void pieChart(const std::string& title, const std::vector<std::string>& labels,
               const std::vector<double>& values) {
     std::cout << "\n【" << title << "】\n";
@@ -186,6 +198,7 @@ void pieChart(const std::string& title, const std::vector<std::string>& labels,
     }
 }
 
+// 分数段分布：<60 / 60-69 / 70-79 / 80-89 / 90-100 各多少人
 void scoreDistribution(const std::vector<Score>& scores, const std::vector<std::string>& ids) {
     const char* names[] = {"90-100", "80-89", "70-79", "60-69", "0-59"};
     std::vector<double> cnt(5, 0);
@@ -207,16 +220,19 @@ void scoreDistribution(const std::vector<Score>& scores, const std::vector<std::
 }
 
 // ---------------- 导出 ----------------
+// 确保 exports/ 目录存在（导出前调用）
 bool ensureExportDir() {
     std::error_code ec;
     std::filesystem::create_directories("exports", ec);
     return std::filesystem::exists("exports");
 }
 
+// 生成导出文件名：exports/<tag>_<时间戳>.txt
 std::string exportPath(const std::string& tag) {
     return "exports/" + Logger::stamp() + "_" + tag + ".txt";
 }
 
+// 把若干行文本写到文件（UTF-8 路径由 FileUtil 处理）
 bool saveLines(const std::string& path, const std::vector<std::string>& lines) {
     std::ofstream out;
     if (!FileUtil::openOut(path, out)) return false;

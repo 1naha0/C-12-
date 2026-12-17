@@ -1,3 +1,5 @@
+// Report.h —— 统计与报表：单科统计结构 + 报表函数声明
+
 #pragma once
 #include <memory>
 #include <string>
@@ -16,6 +18,8 @@ struct ClassStat {
     double passRate = 0;
 };
 
+// 报表与统计模块：数据准备 → 统计 → 图表 → 导出，
+// 全部与界面无关，所以 Qt 版可以直接复用
 namespace Report {
 
 // ---- 数据准备 ----

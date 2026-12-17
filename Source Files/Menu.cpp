@@ -1,3 +1,5 @@
+// Menu.cpp —— 三个角色的全部菜单逻辑（学生 5 项 / 教师 6 项 / 管理员 5 项）
+
 #include "Menu.h"
 
 #include "AuthManager.h"
@@ -17,6 +19,8 @@
 #include <sstream>
 
 // ==================== App ====================
+// ============ App 的两个落盘接口 ============
+// 菜单里改完内存数据后调用，把用户表/成绩表整体刷回文件
 bool App::saveUsers() { DataManager::saveUsers(userFile, users); return true; }
 bool App::saveScores() { DataManager::saveScores(scoreFile, scores); return true; }
 
@@ -44,29 +48,35 @@ bool askInt(const std::string& prompt, int lo, int hi, int& out) {
     }
 }
 
+// 打印分割线
 void line(int n = 74, char c = '-') { std::cout << std::string(n, c) << "\n"; }
 
+// 保留一位小数的字符串（表格里用）
 std::string f1(double v) {
     std::ostringstream oss;
     oss << std::fixed << std::setprecision(1) << v;
     return oss.str();
 }
 
+// 取某个班的学生学号列表（cls 为空时表示全部），多个菜单复用
 std::vector<std::string> classIds(App& app, const std::string& classId) {
     return Report::studentIdsOfClass(app.users, classId);
 }
 
+// 学号 -> 姓名（找不到返回“-”）
 std::string nameOf(App& app, const std::string& id) {
     User* u = app.findUser(id);
     return u ? u->getName() : "?";
 }
 
+// 学号 -> 班级
 std::string classOf(App& app, const std::string& id) {
     User* u = app.findUser(id);
     return u ? u->getClassId() : "";
 }
 
 // ---------------- 通用：改密码 ----------------
+// 改密码：三个角色共用，改完落盘 + 记日志
 void changePassword(App& app, User* me) {
     std::string oldP, newP, again;
     if (!Input::readLine("原密码: ", oldP)) return;
@@ -86,6 +96,7 @@ void changePassword(App& app, User* me) {
     std::cout << "密码修改成功！\n";
 }
 
+// 打印一组日志（表格形式），管理员菜单和“我的登录记录”都用它
 void printLogs(const std::vector<LogEntry>& logs) {
     if (logs.empty()) { std::cout << "暂无记录。\n"; return; }
     std::cout << TT::pad("时间", 20) << TT::pad("账号", 10) << TT::pad("操作", 16) << "详情\n";
@@ -98,6 +109,7 @@ void printLogs(const std::vector<LogEntry>& logs) {
     if (logs.size() > 15) std::cout << "（仅显示最近 15 条，共 " << logs.size() << " 条）\n";
 }
 
+// “账号管理”子菜单：改密码 / 看登录记录
 void accountMenu(App& app, User* me) {
     while (true) {
         std::cout << "\n--- 账号管理 ---\n1. 修改密码\n2. 查看登录记录\n0. 返回\n";
@@ -114,6 +126,7 @@ void accountMenu(App& app, User* me) {
 }
 
 // ---------------- 通用：成绩单 ----------------
+// 打印某个学生的各科成绩 + 总分平均分
 void printMyScores(App& app, const std::string& id) {
     double total = 0;
     int n = 0;
@@ -132,13 +145,15 @@ void printMyScores(App& app, const std::string& id) {
 }
 
 // ==================== 学生菜单 ====================
+// 学生功能的各个入口
 void studentAccount(App& app, User* me) { accountMenu(app, me); }
 
+// 个人信息：学号/姓名/性别/年级/班级/电话
 void studentInfo(App& app, User* me) {
     Student* stu = dynamic_cast<Student*>(me);
     std::cout << "\n===== 个人信息 =====\n";
     std::cout << "学号: " << me->getUsername() << "\n";
-    std::cout << "姓名: " << me->getName() << "\n";
+    std::cout << "姓名: " << me->getName() << "\n"; accountMenu(app, me);
     std::cout << "角色: " << roleToString(me->getRole()) << "\n";
     std::cout << "账号状态: " << (me->isEnabled() ? "正常" : "已禁用") << "\n";
     if (stu) {
@@ -150,12 +165,14 @@ void studentInfo(App& app, User* me) {
     line();
 }
 
+// 成绩查询：调用 printMyScores
 void studentScores(App& app, User* me) {
     std::cout << "\n===== 成绩信息 =====\n";
     printMyScores(app, me->getUsername());
     Logger::write(me->getUsername(), me->getName(), me->getRole(), "查询成绩", "本人成绩");
 }
 
+// 学业统计：平均绩点、班级总分排名、平均分排名、单科排名
 void studentStatistics(App& app, User* me) {
     const std::string id = me->getUsername();
     const std::string cls = me->getClassId();
@@ -190,7 +207,7 @@ void studentStatistics(App& app, User* me) {
 
     // 单科排名
     auto subs = Report::subjectList(app.scores, ids);
-    std::cout << "\n单科排名：\n";
+    std::cout << "\n单科排名:\n";
     for (const auto& sub : subs) {
         auto r = Report::rankBySubject(app.scores, ids, sub, true);
         for (size_t i = 0; i < r.size(); ++i) {
@@ -205,8 +222,9 @@ void studentStatistics(App& app, User* me) {
     Logger::write(me->getUsername(), me->getName(), me->getRole(), "查看统计", "绩点与排名");
 }
 
+// 数据导出：把成绩单写成 txt 存到 exports/，并记日志
 void studentExport(App& app, User* me) {
-    std::cout << "\n导出范围：1. 全部成绩   2. 单科成绩\n";
+    std::cout << "\n导出范围:1. 全部成绩   2. 单科成绩\n";
     int c = 0;
     if (!askInt("请选择: ", 1, 2, c)) return;
     std::string subject;
@@ -252,6 +270,7 @@ void studentExport(App& app, User* me) {
     }
 }
 
+// 学生主菜单：循环显示选项，选 0 返回登录界面
 void runStudentMenu(App& app, User* me) {
     while (true) {
         me->showMenu();
@@ -269,6 +288,7 @@ void runStudentMenu(App& app, User* me) {
 }
 
 // ==================== 教师菜单 ====================
+// 教师功能入口从这里开始；本函数：本班学生名单（表格）
 void teacherStudentList(App& app, const std::string& cls) {
     auto ids = classIds(app, cls);
     std::cout << "\n===== " << cls << " 学生名单（" << ids.size() << " 人）=====\n";
@@ -284,6 +304,7 @@ void teacherStudentList(App& app, const std::string& cls) {
     }
 }
 
+// 学号/姓名关键字模糊检索-------------------------------------
 void teacherSearch(App& app, const std::string& cls) {
     std::string key = Input::askLine("请输入学号或姓名关键字: ");
     if (key.empty()) return;
@@ -303,6 +324,7 @@ void teacherSearch(App& app, const std::string& cls) {
     if (!found) std::cout << "没有匹配的学生。\n";
 }
 
+// 编辑学生信息：每项都可以直接回车跳过（不改）
 void teacherEditStudent(App& app, User* me, const std::string& cls) {
     std::string id = Input::askLine("请输入要编辑的学生学号: ");
     Student* s = app.findStudent(id);
@@ -325,6 +347,7 @@ void teacherEditStudent(App& app, User* me, const std::string& cls) {
     std::cout << "已保存。\n";
 }
 
+// “学生信息管理”子菜单
 void studentInfoMenu(App& app, User* me, const std::string& cls) {
     while (true) {
         std::cout << "\n--- 学生信息管理 ---\n1. 查看本班名单\n2. 关键字检索\n"
@@ -338,6 +361,7 @@ void studentInfoMenu(App& app, User* me, const std::string& cls) {
     }
 }
 
+// 本班全科成绩表：行是学生、列是科目，最后两列是总分和平均。打印本班的全科成绩表
 void printClassScoreTable(App& app, const std::string& cls) {
     auto ids = classIds(app, cls);
     auto subs = Report::subjectList(app.scores, ids);
@@ -361,6 +385,7 @@ void printClassScoreTable(App& app, const std::string& cls) {
     }
 }
 
+// 录入/修改成绩：0~100 校验，走 ScoreService 的接口
 void teacherScoreEdit(App& app, User* me, const std::string& cls) {
     std::string id = Input::askLine("学号: ");
     Student* s = app.findStudent(id);
@@ -389,8 +414,9 @@ void teacherScoreEdit(App& app, User* me, const std::string& cls) {
                   id + " " + subject + "=" + std::to_string(static_cast<int>(sc)));
 }
 
+// 批量导入：读 import_scores.txt（# 开头为注释），逐行校验后写入
 void teacherBatchImport(App& app, User* me, const std::string& cls) {
-    std::string path = Input::askLine("导入文件路径（如 import_scores.txt）: ");
+    std::string path = Input::askLine("导入文件路径（如 import_scores.txt): ");
     std::ifstream in;
     if (!FileUtil::openIn(path, in)) { std::cout << "打不开文件: " << path << "\n"; return; }
 
@@ -420,6 +446,7 @@ void teacherBatchImport(App& app, User* me, const std::string& cls) {
     std::cout << "导入完成：成功 " << ok << " 条，跳过 " << bad << " 条。\n";
 }
 
+// “成绩管理”子菜单
 void teacherScoreMenu(App& app, User* me, const std::string& cls) {
     while (true) {
         std::cout << "\n--- 成绩管理 ---\n1. 查看本班成绩\n2. 录入/修改成绩\n"
@@ -433,6 +460,7 @@ void teacherScoreMenu(App& app, User* me, const std::string& cls) {
     }
 }
 
+// 排名：总分/单科，可切换升序降序
 void teacherRank(App& app, const std::string& cls) {
     auto ids = classIds(app, cls);
     if (ids.empty()) { std::cout << "本班暂无学生。\n"; return; }
@@ -467,6 +495,7 @@ void teacherRank(App& app, const std::string& cls) {
     }
 }
 
+// 班级统计：各科平均/最高/最低/及格率 + 柱状图 + 饼图
 void teacherStats(App& app, const std::string& cls) {
     auto ids = classIds(app, cls);
     if (ids.empty()) { std::cout << "本班暂无学生。\n"; return; }
@@ -490,6 +519,7 @@ void teacherStats(App& app, const std::string& cls) {
     Logger::write("system", "教师", Role::Teacher, "查看班级统计", cls);
 }
 
+// 教师导出：名单、成绩单、排名表、统计报表
 void teacherExport(App& app, User* me, const std::string& cls) {
     std::cout << "\n1. 班级学生名单\n2. 全科成绩单\n3. 排名表\n4. 统计报表\n0. 返回\n";
     int c = 0;
@@ -566,6 +596,7 @@ void teacherExport(App& app, User* me, const std::string& cls) {
     }
 }
 
+// 教师主菜单（带所辖班级提示）
 void runTeacherMenu(App& app, User* me) {
     const std::string cls = me->getClassId();
     if (cls.empty()) {
@@ -589,6 +620,7 @@ void runTeacherMenu(App& app, User* me) {
 }
 
 // ==================== 管理员菜单 ====================
+// 管理员功能入口从这里开始；本函数：查看全部账号
 void adminListUsers(App& app) {
     std::cout << "\n===== 全部账号 =====\n";
     std::cout << TT::pad("账号", 12) << TT::pad("姓名", 12) << TT::pad("角色", 10)
@@ -601,6 +633,7 @@ void adminListUsers(App& app) {
     }
 }
 
+// 新增单个账号（按角色输入不同字段）
 void adminAddUser(App& app, User* me) {
     std::string username = Input::askLine("账号: ");
     if (username.empty()) return;
@@ -629,6 +662,7 @@ void adminAddUser(App& app, User* me) {
     std::cout << "创建成功。\n";
 }
 
+// 批量新增：读 import_users.txt
 void adminBatchAdd(App& app, User* me) {
     std::string path = Input::askLine("账号文件路径（如 import_users.txt）: ");
     std::ifstream in;
@@ -672,6 +706,7 @@ void adminBatchAdd(App& app, User* me) {
     std::cout << "完成：新增 " << ok << " 个，跳过 " << bad << " 个。\n";
 }
 
+// 删除账号：连带删除这个人的成绩
 void adminDeleteUser(App& app, User* me) {
     std::string username = Input::askLine("要删除的账号: ");
     if (username == me->getUsername()) { std::cout << "不能删除当前登录的账号！\n"; return; }
@@ -690,6 +725,7 @@ void adminDeleteUser(App& app, User* me) {
     std::cout << "已删除。\n";
 }
 
+// 启用/禁用账号（禁用后登录会被拒绝）
 void adminToggleUser(App& app, User* me) {
     std::string username = Input::askLine("账号: ");
     User* u = app.findUser(username);
@@ -702,6 +738,7 @@ void adminToggleUser(App& app, User* me) {
     std::cout << "当前状态: " << (u->isEnabled() ? "启用" : "禁用") << "\n";
 }
 
+// 重置密码为默认值
 void adminResetPwd(App& app, User* me) {
     std::string username = Input::askLine("账号: ");
     User* u = app.findUser(username);
@@ -715,6 +752,7 @@ void adminResetPwd(App& app, User* me) {
     std::cout << "已重置。\n";
 }
 
+// “全局账号管理”子菜单
 void adminAccounts(App& app, User* me) {
     while (true) {
         std::cout << "\n--- 全局账号管理 ---\n1. 查看全部账号\n2. 新增账号\n3. 批量新增(TXT)\n"
@@ -733,6 +771,7 @@ void adminAccounts(App& app, User* me) {
     }
 }
 
+// 清理无效成绩：学号不存在、分数越界的记录
 void adminCleanScores(App& app, User* me) {
     size_t before = app.scores.size();
     app.scores.erase(std::remove_if(app.scores.begin(), app.scores.end(),
@@ -745,6 +784,7 @@ void adminCleanScores(App& app, User* me) {
     std::cout << "已清理 " << removed << " 条无效成绩。\n";
 }
 
+// 成绩全量管理：增删改
 void adminScores(App& app, User* me) {
     while (true) {
         std::cout << "\n--- 成绩数据管理 ---\n1. 查看全部成绩\n2. 新增/修改成绩\n"
@@ -793,6 +833,7 @@ void adminScores(App& app, User* me) {
     }
 }
 
+// 学生信息全量管理
 void adminStudentData(App& app, User* me) {
     while (true) {
         std::cout << "\n--- 学生信息管理 ---\n1. 查看全部学生\n2. 新增学生\n"
@@ -832,6 +873,7 @@ void adminStudentData(App& app, User* me) {
     }
 }
 
+// “全量数据管理”子菜单
 void adminData(App& app, User* me) {
     while (true) {
         std::cout << "\n--- 全量数据管理 ---\n1. 学生信息\n2. 成绩数据\n0. 返回\n";
@@ -843,6 +885,7 @@ void adminData(App& app, User* me) {
     }
 }
 
+// 操作日志：最近记录 / 按账号查 / 导出 / 清空
 void adminLogs(App& app, User* me) {
     while (true) {
         std::cout << "\n--- 操作日志 ---\n1. 最近 20 条\n2. 按账号检索\n3. 导出日志\n"
@@ -874,6 +917,7 @@ void adminLogs(App& app, User* me) {
     }
 }
 
+// 系统总览：人数、班级数、科目数、全校平均分图表
 void adminOverview(App& app) {
     int students = 0, teachers = 0, admins = 0;
     std::vector<std::string> classes;
@@ -915,6 +959,7 @@ void adminOverview(App& app) {
     Report::scoreDistribution(app.scores, allIds);
 }
 
+// 管理员主菜单
 void runAdminMenu(App& app, User* me) {
     while (true) {
         me->showMenu();

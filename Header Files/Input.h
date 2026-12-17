@@ -1,3 +1,5 @@
+// Input.h —— 控制台输入封装（getline 统一读、EOF 防护、范围校验）
+
 #pragma once
 // 控制台输入工具：统一用 getline 读取，避免 cin >> 与 getline 混用导致的错乱
 #include <iostream>
@@ -5,8 +7,11 @@
 #include <limits>
 #include <cctype>
 
+// ============ 控制台输入封装 ============
+// 统一用 getline 读一行，避免 cin >> 和 getline 混用时残留换行符的老坑
 namespace Input {
 
+// 去掉首尾空白
 inline std::string trim(const std::string& s) {
     size_t b = s.find_first_not_of(" \t\r\n");
     if (b == std::string::npos) return "";
@@ -81,6 +86,7 @@ inline bool confirm(const std::string& prompt) {
     return s == "y" || s == "Y" || s == "yes" || s == "YES";
 }
 
+// 暂停，等用户按回车（Windows 控制台避免窗口一闪而过）
 inline void pause() {
     std::cout << "\n按回车键继续...";
     std::string s;
